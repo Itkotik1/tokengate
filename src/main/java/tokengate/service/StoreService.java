@@ -1,3 +1,8 @@
+//StoreService — это сервисный слой,
+// который содержит бизнес-логику магазина:
+// работа с корзиной, оформление заказов, изменение статусов, аналитика.
+
+
 package tokengate.service;
 
 import lombok.RequiredArgsConstructor;

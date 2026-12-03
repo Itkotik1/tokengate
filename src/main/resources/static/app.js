@@ -87,27 +87,55 @@ function renderPackages(packages) {
 
 async function seedData() {
     try {
-        let res = await fetch(`${API_BASE}/models`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name: "GPT-4 Turbo", provider: "OPENAI", pricePer1000Tokens: 0.03, contextWindow: 128000 })
-        });
-        const model1 = await res.json();
-        res = await fetch(`${API_BASE}/models`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name: "Claude 3 Opus", provider: "ANTHROPIC", pricePer1000Tokens: 0.05, contextWindow: 200000 })
-        });
-        const model2 = await res.json();
-        await fetch(`${API_BASE}/packages`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ tokenAmount: 1000000, price: 500, stock: 10, model: { id: model1.id } })
-        });
-        await fetch(`${API_BASE}/packages`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ tokenAmount: 5000000, price: 2000, stock: 5, model: { id: model2.id } })
-        });
-    } catch (e) { console.error("Ошибка seed", e); }
+        // --- Модели ---
+        const modelsData = [
+            { name: "GPT-4 Turbo", provider: "OPENAI", pricePer1000Tokens: 0.03, contextWindow: 128000 },
+            { name: "GPT-4o", provider: "OPENAI", pricePer1000Tokens: 0.005, contextWindow: 128000 },
+            { name: "GPT-3.5 Turbo", provider: "OPENAI", pricePer1000Tokens: 0.0015, contextWindow: 16385 },
+            { name: "Claude 3 Opus", provider: "ANTHROPIC", pricePer1000Tokens: 0.05, contextWindow: 200000 },
+            { name: "Claude 3 Sonnet", provider: "ANTHROPIC", pricePer1000Tokens: 0.015, contextWindow: 200000 },
+            { name: "Claude 3 Haiku", provider: "ANTHROPIC", pricePer1000Tokens: 0.0025, contextWindow: 200000 },
+            { name: "Gemini 1.5 Pro", provider: "GOOGLE", pricePer1000Tokens: 0.007, contextWindow: 1000000 },
+            { name: "Gemini 1.5 Flash", provider: "GOOGLE", pricePer1000Tokens: 0.0007, contextWindow: 1000000 },
+            { name: "Llama 3 70B", provider: "META", pricePer1000Tokens: 0.002, contextWindow: 8192 },
+            { name: "Llama 3 8B", provider: "META", pricePer1000Tokens: 0.0005, contextWindow: 8192 },
+            { name: "Mistral Large", provider: "MISTRAL", pricePer1000Tokens: 0.004, contextWindow: 32000 },
+            { name: "Mistral Small", provider: "MISTRAL", pricePer1000Tokens: 0.001, contextWindow: 32000 }
+        ];
+
+        const createdModels = [];
+        for (const m of modelsData) {
+            const res = await fetch(`${API_BASE}/models`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(m)
+            });
+            if (res.ok) {
+                createdModels.push(await res.json());
+            } else {
+                console.error(`Не удалось создать модель ${m.name}`);
+            }
+        }
+
+        // --- Пакеты токенов: для каждой модели 1M и 5M токенов ---
+        for (const model of createdModels) {
+            const packages = [
+                { tokenAmount: 1000000, price: 500, stock: 10, model: { id: model.id } },
+                { tokenAmount: 5000000, price: 2000, stock: 5, model: { id: model.id } }
+            ];
+            for (const pkg of packages) {
+                await fetch(`${API_BASE}/packages`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(pkg)
+                });
+            }
+        }
+
+        console.log(`Создано моделей: ${createdModels.length}, пакетов: ${createdModels.length * 2}`);
+    } catch (e) {
+        console.error("Ошибка seed", e);
+    }
 }
 
 async function addToCart(packageId) {
@@ -259,7 +287,7 @@ async function cancelOrder(orderId) {
     } catch (e) { alert("Ошибка сети"); }
 }
 
-// НОВАЯ ФУНКЦИЯ ДЛЯ ОЧИСТКИ ИСТОРИИ
+// Очистка истории заказов
 async function clearHistory() {
     if (!confirm("Вы уверены, что хотите удалить всю историю заказов? Это действие нельзя отменить.")) return;
 
@@ -269,7 +297,7 @@ async function clearHistory() {
         });
 
         if (response.ok || response.status === 204) {
-            await loadOrders(); // Обновляем список (он станет пустым)
+            await loadOrders();
         } else {
             alert("Не удалось очистить историю");
         }

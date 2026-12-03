@@ -1,6 +1,6 @@
 package tokengate.domain;
 
 public enum ModelProvider {
-    OPENAI, ANTHROPIC, META, GOOGLE
+    OPENAI, ANTHROPIC, GOOGLE, META, MISTRAL
 }
 
